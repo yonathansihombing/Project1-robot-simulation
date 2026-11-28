@@ -1,0 +1,497 @@
+<?xml version="1.0"?>
+<!--
+  Robot differential drive Project 1 (Gazebo Harmonic + ROS 2 Jazzy).
+  Skala default: robot_scale = 5.0 (diperbesar x5).
+  Desain 3D:
+  - 3 plat MDF/kayu coklat muda (bawah, tengah dengan notch depan, atas).
+  - 4 tiang standoff hitam menghubungkan plat bawah, tengah, dan atas.
+  - Marker ArUco (DICT_6X6_50, ID 23) menutupi plat atas dengan border kayu.
+  - Komponen plat tengah: modul mikrokontroler (mini_pc_link), driver motor L298N,
+    serta bracket L biru muda di belakang memegang boks merah (led_housing_link).
+  - Indikator LED RGB tersembunyi penuh di dalam boks merah saat mati (q = 0),
+    dan hanya LED yang aktif yang naik muncul di atas boks saat kasusnya terjadi.
+  - Sensor IMU (imu_link) untuk estimasi orientasi dan heading sudut robot.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="p1_robot">
+
+  <xacro:arg name="robot_scale" default="5.0"/>
+  <xacro:arg name="wheel_radius" default="0.225"/>
+  <xacro:arg name="wheel_separation" default="1.10"/>
+  <xacro:arg name="encoder_ticks_per_rev" default="1024"/>
+
+  <xacro:property name="rs" value="$(arg robot_scale)"/>
+  <xacro:property name="wr" value="$(arg wheel_radius)"/>
+  <xacro:property name="ws" value="$(arg wheel_separation)"/>
+  <xacro:property name="wheel_width" value="${0.026 * rs}"/>
+  <xacro:property name="pl_l" value="${0.18 * rs}"/>      <!-- panjang plat utama -->
+  <xacro:property name="pl_w" value="${0.14 * rs}"/>      <!-- lebar plat utama -->
+  <xacro:property name="pl_t" value="${0.0025 * rs}"/>    <!-- tebal plat MDF/kayu -->
+  <xacro:property name="z_bot" value="${-0.015 * rs}"/>   <!-- tinggi plat bawah terhadap poros roda -->
+  <xacro:property name="z_mid" value="${0.038 * rs}"/>    <!-- tinggi plat tengah -->
+  <xacro:property name="z_top" value="${0.090 * rs}"/>    <!-- tinggi plat atas -->
+  <xacro:property name="PI" value="3.14159265359"/>
+
+  <!-- ================= Material warna ================= -->
+  <material name="wood_tan"><color rgba="0.65 0.50 0.36 1.0"/></material>
+  <material name="standoff_black"><color rgba="0.12 0.12 0.12 1.0"/></material>
+  <material name="wheel_rim_yellow"><color rgba="0.95 0.85 0.05 1.0"/></material>
+  <material name="tire_rubber_black"><color rgba="0.10 0.10 0.10 1.0"/></material>
+  <material name="tire_knob_dark"><color rgba="0.16 0.16 0.16 1.0"/></material>
+  <material name="motor_tt_yellow"><color rgba="0.95 0.82 0.05 1.0"/></material>
+  <material name="motor_can_silver"><color rgba="0.75 0.75 0.78 1.0"/></material>
+  <material name="motor_cap_black"><color rgba="0.15 0.15 0.15 1.0"/></material>
+  <material name="battery_red"><color rgba="0.82 0.15 0.18 1.0"/></material>
+  <material name="driver_pcb_black"><color rgba="0.12 0.12 0.15 1.0"/></material>
+  <material name="heatsink_black"><color rgba="0.18 0.18 0.20 1.0"/></material>
+  <material name="terminal_blue"><color rgba="0.10 0.40 0.85 1.0"/></material>
+  <material name="capacitor_silver"><color rgba="0.65 0.65 0.70 1.0"/></material>
+  <material name="bracket_sky_blue"><color rgba="0.52 0.72 0.86 1.0"/></material>
+  <material name="rear_box_red"><color rgba="0.85 0.10 0.12 1.0"/></material>
+  <material name="pcb_brown"><color rgba="0.55 0.35 0.20 1.0"/></material>
+  <material name="pin_header_black"><color rgba="0.08 0.08 0.08 1.0"/></material>
+  <material name="caster_silver"><color rgba="0.82 0.84 0.88 1.0"/></material>
+  <material name="marker_white"><color rgba="0.96 0.96 0.96 1.0"/></material>
+  <material name="marker_black"><color rgba="0.02 0.02 0.02 1.0"/></material>
+
+  <!-- ================= Chassis: 3 plat kayu + 4 standoff + 2 caster belakang + bracket L ================= -->
+  <link name="base_link">
+    <!-- Plat Bawah (Wood MDF) -->
+    <visual>
+      <origin xyz="${-0.005 * rs} 0 ${z_bot}"/>
+      <geometry><box size="${pl_l} ${pl_w} ${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+    <!-- Plat Bawah rounded edge visual -->
+    <visual>
+      <origin xyz="${(-0.005 + 0.09 - 0.01) * rs} ${pl_w/2 - 0.01 * rs} ${z_bot}"/>
+      <geometry><cylinder radius="${0.01 * rs}" length="${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+    <visual>
+      <origin xyz="${(-0.005 + 0.09 - 0.01) * rs} ${-pl_w/2 + 0.01 * rs} ${z_bot}"/>
+      <geometry><cylinder radius="${0.01 * rs}" length="${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+    <visual>
+      <origin xyz="${(-0.005 - 0.09 + 0.01) * rs} ${pl_w/2 - 0.01 * rs} ${z_bot}"/>
+      <geometry><cylinder radius="${0.01 * rs}" length="${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+    <visual>
+      <origin xyz="${(-0.005 - 0.09 + 0.01) * rs} ${-pl_w/2 + 0.01 * rs} ${z_bot}"/>
+      <geometry><cylinder radius="${0.01 * rs}" length="${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+
+    <!-- Plat Tengah (Wood MDF) dengan notch depan -->
+    <visual>
+      <origin xyz="${-0.020 * rs} 0 ${z_mid}"/>
+      <geometry><box size="${0.145 * rs} ${pl_w} ${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+    <visual>
+      <origin xyz="${0.065 * rs} 0 ${z_mid}"/>
+      <geometry><box size="${0.025 * rs} ${0.075 * rs} ${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+
+    <!-- Plat Atas (Wood MDF) penopang marker ArUco -->
+    <visual>
+      <origin xyz="${-0.005 * rs} 0 ${z_top}"/>
+      <geometry><box size="${0.155 * rs} ${0.155 * rs} ${pl_t}"/></geometry>
+      <material name="wood_tan"/>
+    </visual>
+
+    <!-- 4 Standoff Hitam Bawah (antara plat bawah & tengah) -->
+    <visual><origin xyz="${0.065 * rs} ${0.055 * rs} ${(z_bot+z_mid)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_mid-z_bot}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${0.065 * rs} ${-0.055 * rs} ${(z_bot+z_mid)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_mid-z_bot}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.075 * rs} ${0.055 * rs} ${(z_bot+z_mid)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_mid-z_bot}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.075 * rs} ${-0.055 * rs} ${(z_bot+z_mid)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_mid-z_bot}"/></geometry><material name="standoff_black"/></visual>
+
+    <!-- 4 Standoff Hitam Atas (antara plat tengah & atas) -->
+    <visual><origin xyz="${0.060 * rs} ${0.060 * rs} ${(z_mid+z_top)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_top-z_mid}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${0.060 * rs} ${-0.060 * rs} ${(z_mid+z_top)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_top-z_mid}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.070 * rs} ${0.060 * rs} ${(z_mid+z_top)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_top-z_mid}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.070 * rs} ${-0.060 * rs} ${(z_mid+z_top)/2}"/><geometry><cylinder radius="${0.0035 * rs}" length="${z_top-z_mid}"/></geometry><material name="standoff_black"/></visual>
+
+    <!-- Ujung baut hitam di atas plat atas -->
+    <visual><origin xyz="${0.060 * rs} ${0.060 * rs} ${z_top + pl_t/2 + 0.003 * rs}"/><geometry><cylinder radius="${0.003 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${0.060 * rs} ${-0.060 * rs} ${z_top + pl_t/2 + 0.003 * rs}"/><geometry><cylinder radius="${0.003 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.070 * rs} ${0.060 * rs} ${z_top + pl_t/2 + 0.003 * rs}"/><geometry><cylinder radius="${0.003 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.070 * rs} ${-0.060 * rs} ${z_top + pl_t/2 + 0.003 * rs}"/><geometry><cylinder radius="${0.003 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+
+    <!-- 2 Bracket L Biru Muda di plat tengah memegang rapi boks modul merah -->
+    <visual><origin xyz="${-0.088 * rs} ${0.032 * rs} ${z_mid + pl_t/2 + 0.004 * rs}"/><geometry><box size="0.28 0.035 0.030"/></geometry><material name="bracket_sky_blue"/></visual>
+    <visual><origin xyz="${-0.088 * rs} ${-0.032 * rs} ${z_mid + pl_t/2 + 0.004 * rs}"/><geometry><box size="0.28 0.035 0.030"/></geometry><material name="bracket_sky_blue"/></visual>
+    <visual><origin xyz="${-0.112 * rs} ${0.0345 * rs} ${0.056 * rs}"/><geometry><box size="0.060 0.025 0.170"/></geometry><material name="bracket_sky_blue"/></visual>
+    <visual><origin xyz="${-0.112 * rs} ${-0.0345 * rs} ${0.056 * rs}"/><geometry><box size="0.060 0.025 0.170"/></geometry><material name="bracket_sky_blue"/></visual>
+
+    <!-- Dudukan Motor TT ke plat bawah agar tidak melayang -->
+    <visual><origin xyz="${-0.014 * rs} ${0.068 * rs} ${(z_bot + pl_t/2)/2}"/><geometry><box size="${0.040 * rs} ${0.014 * rs} ${-(z_bot + pl_t/2) + 0.005 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.014 * rs} ${-0.068 * rs} ${(z_bot + pl_t/2)/2}"/><geometry><box size="${0.040 * rs} ${0.014 * rs} ${-(z_bot + pl_t/2) + 0.005 * rs}"/></geometry><material name="standoff_black"/></visual>
+
+    <!-- 2 Caster Bola Logam Perak di bagian belakang + 1 caster depan plat bawah (menempel plat & lantai) -->
+    <visual><origin xyz="${-0.072 * rs} ${0.042 * rs} ${z_bot - pl_t/2 - 0.0425}"/><geometry><cylinder radius="${0.011 * rs}" length="0.085"/></geometry><material name="caster_silver"/></visual>
+    <visual><origin xyz="${-0.072 * rs} ${0.042 * rs} ${-wr + 0.009 * rs}"/><geometry><sphere radius="${0.009 * rs}"/></geometry><material name="caster_silver"/></visual>
+    <visual><origin xyz="${-0.072 * rs} ${-0.042 * rs} ${z_bot - pl_t/2 - 0.0425}"/><geometry><cylinder radius="${0.011 * rs}" length="0.085"/></geometry><material name="caster_silver"/></visual>
+    <visual><origin xyz="${-0.072 * rs} ${-0.042 * rs} ${-wr + 0.009 * rs}"/><geometry><sphere radius="${0.009 * rs}"/></geometry><material name="caster_silver"/></visual>
+    <visual><origin xyz="${0.070 * rs} 0.0 ${z_bot - pl_t/2 - 0.0425}"/><geometry><cylinder radius="${0.010 * rs}" length="0.085"/></geometry><material name="caster_silver"/></visual>
+    <visual><origin xyz="${0.070 * rs} 0.0 ${-wr + 0.009 * rs}"/><geometry><sphere radius="${0.009 * rs}"/></geometry><material name="caster_silver"/></visual>
+
+    <!-- Collision: bodi chassis + kontak caster belakang & skid depan -->
+    <collision><origin xyz="${-0.005 * rs} 0 ${0.040 * rs}"/><geometry><box size="${0.185 * rs} ${0.155 * rs} ${0.115 * rs}"/></geometry></collision>
+    <collision><origin xyz="${-0.072 * rs} ${0.042 * rs} ${-wr + 0.009 * rs}"/><geometry><sphere radius="${0.009 * rs}"/></geometry></collision>
+    <collision><origin xyz="${-0.072 * rs} ${-0.042 * rs} ${-wr + 0.009 * rs}"/><geometry><sphere radius="${0.009 * rs}"/></geometry></collision>
+    <collision><origin xyz="${0.070 * rs} 0.0 ${-wr + 0.009 * rs}"/><geometry><sphere radius="${0.009 * rs}"/></geometry></collision>
+
+    <inertial>
+      <origin xyz="${-0.01 * rs} 0 ${0.035 * rs}"/>
+      <mass value="5.0"/>
+      <inertia ixx="${(5.0*(pl_w*pl_w + (0.11*rs)*(0.11*rs))/12)}" ixy="0" ixz="0"
+               iyy="${(5.0*(pl_l*pl_l + (0.11*rs)*(0.11*rs))/12)}" iyz="0"
+               izz="${(5.0*(pl_l*pl_l + pl_w*pl_w)/12)}"/>
+    </inertial>
+  </link>
+  <gazebo reference="base_link">
+    <mu1>0.0</mu1><mu2>0.0</mu2>
+  </gazebo>
+
+  <!-- ================= Sensor IMU (imu_link) ================= -->
+  <link name="imu_link">
+    <inertial><mass value="0.02"/><inertia ixx="1e-05" ixy="0" ixz="0" iyy="1e-05" iyz="0" izz="1e-05"/></inertial>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/><child link="imu_link"/>
+    <origin xyz="0 0 ${0.04 * rs}" rpy="0 0 0"/>
+  </joint>
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>1</always_on>
+      <update_rate>50</update_rate>
+      <visualize>false</visualize>
+      <topic>/imu</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+    </sensor>
+  </gazebo>
+
+  <!-- ================= Marker ArUco (DICT_6X6_50, ID 23) di plat atas ================= -->
+  <link name="aruco_link">
+    <visual>
+      <origin xyz="0 0 ${0.0008 * rs}"/>
+      <geometry><box size="${0.144 * rs} ${0.144 * rs} ${0.0015 * rs}"/></geometry>
+      <material name="marker_black"/>
+    </visual>
+    <visual><origin xyz="${0.036 * rs} ${0.045 * rs} ${0.0016 * rs}"/><geometry><box size="${0.036 * rs} ${0.018 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="${0.027 * rs} ${-0.009 * rs} ${0.0016 * rs}"/><geometry><box size="${0.054 * rs} ${0.018 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="${0.045 * rs} ${-0.027 * rs} ${0.0016 * rs}"/><geometry><box size="${0.018 * rs} ${0.018 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="${0.009 * rs} ${-0.045 * rs} ${0.0016 * rs}"/><geometry><box size="${0.054 * rs} ${0.018 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="0.000 ${0.009 * rs} ${0.0016 * rs}"/><geometry><box size="${0.036 * rs} ${0.018 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="${0.009 * rs} ${-0.027 * rs} ${0.0016 * rs}"/><geometry><box size="${0.018 * rs} ${0.018 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="${-0.009 * rs} ${0.027 * rs} ${0.0016 * rs}"/><geometry><box size="${0.018 * rs} ${0.018 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="${-0.036 * rs} ${0.036 * rs} ${0.0016 * rs}"/><geometry><box size="${0.036 * rs} ${0.036 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+    <visual><origin xyz="${-0.036 * rs} ${-0.036 * rs} ${0.0016 * rs}"/><geometry><box size="${0.036 * rs} ${0.036 * rs} ${0.0005 * rs}"/></geometry><material name="marker_white"/></visual>
+
+    <inertial><mass value="0.05"/><inertia ixx="1e-04" ixy="0" ixz="0" iyy="1e-04" iyz="0" izz="1e-04"/></inertial>
+  </link>
+  <joint name="aruco_joint" type="fixed">
+    <parent link="base_link"/><child link="aruco_link"/>
+    <origin xyz="${-0.005 * rs} 0 ${z_top + pl_t/2}"/>
+  </joint>
+
+  <!-- ================= Macro Roda: Pelek bintang kuning 5-spoke + Ban knobby hitam ================= -->
+  <xacro:macro name="wheel" params="side sign">
+    <link name="${side}_wheel">
+      <visual>
+        <origin rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${wr}" length="${wheel_width}"/></geometry>
+        <material name="tire_rubber_black"/>
+      </visual>
+
+      <!-- 16 Knobby block treads mengelilingi tapak ban -->
+      <visual><origin xyz="${wr * 1.0000} 0 ${wr * 0.0000}" rpy="0 -0.0000 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * 0.9239} 0 ${wr * 0.3827}" rpy="0 -0.3927 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * 0.7071} 0 ${wr * 0.7071}" rpy="0 -0.7854 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * 0.3827} 0 ${wr * 0.9239}" rpy="0 -1.1781 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * 0.0000} 0 ${wr * 1.0000}" rpy="0 -1.5708 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -0.3827} 0 ${wr * 0.9239}" rpy="0 -1.9635 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -0.7071} 0 ${wr * 0.7071}" rpy="0 -2.3562 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -0.9239} 0 ${wr * 0.3827}" rpy="0 -2.7489 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -1.0000} 0 ${wr * 0.0000}" rpy="0 -3.1416 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -0.9239} 0 ${wr * -0.3827}" rpy="0 -3.5343 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -0.7071} 0 ${wr * -0.7071}" rpy="0 -3.9270 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -0.3827} 0 ${wr * -0.9239}" rpy="0 -4.3197 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * -0.0000} 0 ${wr * -1.0000}" rpy="0 -4.7124 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * 0.3827} 0 ${wr * -0.9239}" rpy="0 -5.1051 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * 0.7071} 0 ${wr * -0.7071}" rpy="0 -5.4978 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+      <visual><origin xyz="${wr * 0.9239} 0 ${wr * -0.3827}" rpy="0 -5.8905 0"/><geometry><box size="${0.008 * rs} ${wheel_width * 0.90} ${0.0035 * rs}"/></geometry><material name="tire_knob_dark"/></visual>
+
+      <!-- Pelek kuning -->
+      <visual>
+        <origin rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${wr * 0.76}" length="${wheel_width * 0.96}"/></geometry>
+        <material name="wheel_rim_yellow"/>
+      </visual>
+      <visual>
+        <origin rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${wr * 0.28}" length="${wheel_width + 0.002 * rs}"/></geometry>
+        <material name="wheel_rim_yellow"/>
+      </visual>
+
+      <!-- 5 Jari-jari pelek bintang kuning -->
+      <visual><origin xyz="${wr * 0.4400} ${sign * (wheel_width/2 - 0.004 * rs)} ${wr * 0.0000}" rpy="0 -0.0000 0"/><geometry><box size="${wr * 0.52} ${0.007 * rs} ${0.008 * rs}"/></geometry><material name="wheel_rim_yellow"/></visual>
+      <visual><origin xyz="${wr * 0.1360} ${sign * (wheel_width/2 - 0.004 * rs)} ${wr * 0.4185}" rpy="0 -1.2566 0"/><geometry><box size="${wr * 0.52} ${0.007 * rs} ${0.008 * rs}"/></geometry><material name="wheel_rim_yellow"/></visual>
+      <visual><origin xyz="${wr * -0.3560} ${sign * (wheel_width/2 - 0.004 * rs)} ${wr * 0.2586}" rpy="0 -2.5133 0"/><geometry><box size="${wr * 0.52} ${0.007 * rs} ${0.008 * rs}"/></geometry><material name="wheel_rim_yellow"/></visual>
+      <visual><origin xyz="${wr * -0.3560} ${sign * (wheel_width/2 - 0.004 * rs)} ${wr * -0.2586}" rpy="0 -3.7699 0"/><geometry><box size="${wr * 0.52} ${0.007 * rs} ${0.008 * rs}"/></geometry><material name="wheel_rim_yellow"/></visual>
+      <visual><origin xyz="${wr * 0.1360} ${sign * (wheel_width/2 - 0.004 * rs)} ${wr * -0.4185}" rpy="0 -5.0265 0"/><geometry><box size="${wr * 0.52} ${0.007 * rs} ${0.008 * rs}"/></geometry><material name="wheel_rim_yellow"/></visual>
+
+      <!-- Tutup mur as tengah pelek -->
+      <visual>
+        <origin xyz="0 ${sign * (wheel_width/2 + 0.002 * rs)} 0" rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${wr * 0.12}" length="${0.004 * rs}"/></geometry>
+        <material name="standoff_black"/>
+      </visual>
+
+      <!-- Collision ban -->
+      <collision>
+        <origin rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${wr}" length="${wheel_width}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.35"/>
+        <inertia ixx="${0.35*(3*wr*wr+wheel_width*wheel_width)/12}" ixy="0" ixz="0"
+                 iyy="${0.35*wr*wr/2}" iyz="0"
+                 izz="${0.35*(3*wr*wr+wheel_width*wheel_width)/12}"/>
+      </inertial>
+    </link>
+
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/><child link="${side}_wheel"/>
+      <origin xyz="${0.010 * rs} ${sign*ws/2} 0"/><axis xyz="0 1 0"/>
+      <dynamics damping="0.02" friction="0.0"/>
+    </joint>
+
+    <!-- Motor TT Kuning + Kaleng Motor Perak -->
+    <link name="${side}_motor">
+      <visual>
+        <origin xyz="${-0.024 * rs} 0 0"/>
+        <geometry><box size="${0.052 * rs} ${0.022 * rs} ${0.024 * rs}"/></geometry>
+        <material name="motor_tt_yellow"/>
+      </visual>
+      <visual>
+        <origin xyz="${-0.062 * rs} 0 0" rpy="0 ${PI/2} 0"/>
+        <geometry><cylinder radius="${0.010 * rs}" length="${0.024 * rs}"/></geometry>
+        <material name="motor_can_silver"/>
+      </visual>
+      <visual>
+        <origin xyz="${-0.076 * rs} 0 0" rpy="0 ${PI/2} 0"/>
+        <geometry><cylinder radius="${0.009 * rs}" length="${0.006 * rs}"/></geometry>
+        <material name="motor_cap_black"/>
+      </visual>
+      <visual>
+        <origin xyz="0 ${sign * 0.016 * rs} 0" rpy="${PI/2} 0 0"/>
+        <geometry><cylinder radius="${0.0045 * rs}" length="${0.018 * rs}"/></geometry>
+        <material name="motor_can_silver"/>
+      </visual>
+      <inertial><mass value="0.20"/><inertia ixx="1e-03" ixy="0" ixz="0" iyy="1e-03" iyz="0" izz="1e-03"/></inertial>
+    </link>
+
+    <joint name="${side}_motor_joint" type="fixed">
+      <parent link="base_link"/><child link="${side}_motor"/>
+      <origin xyz="${0.010 * rs} ${sign * 0.076 * rs} 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel side="left" sign="1"/>
+  <xacro:wheel side="right" sign="-1"/>
+  <gazebo reference="left_wheel"><mu1>1.0</mu1><mu2>1.0</mu2></gazebo>
+  <gazebo reference="right_wheel"><mu1>1.0</mu1><mu2>1.0</mu2></gazebo>
+
+  <!-- ================= Baterai Pack Merah (battery_link) di plat bawah ================= -->
+  <link name="battery_link">
+    <visual>
+      <origin xyz="0 0 0"/>
+      <geometry><box size="${0.100 * rs} ${0.078 * rs} ${0.032 * rs}"/></geometry>
+      <material name="battery_red"/>
+    </visual>
+    <visual>
+      <origin xyz="${0.050 * rs} 0 0" rpy="0 0 0"/>
+      <geometry><box size="${0.006 * rs} ${0.072 * rs} ${0.030 * rs}"/></geometry>
+      <material name="battery_red"/>
+    </visual>
+    <visual>
+      <origin xyz="${-0.050 * rs} 0 0" rpy="0 0 0"/>
+      <geometry><box size="${0.006 * rs} ${0.072 * rs} ${0.030 * rs}"/></geometry>
+      <material name="battery_red"/>
+    </visual>
+    <inertial><mass value="1.0"/><inertia ixx="2e-03" ixy="0" ixz="0" iyy="2e-03" iyz="0" izz="2e-03"/></inertial>
+  </link>
+  <joint name="battery_link_joint" type="fixed">
+    <parent link="base_link"/><child link="battery_link"/>
+    <origin xyz="${-0.010 * rs} 0 ${z_bot + pl_t/2 + 0.017 * rs}"/>
+  </joint>
+
+  <!-- ================= Modul Kontrol / Mikrokontroler (mini_pc_link) di plat tengah ================= -->
+  <link name="mini_pc_link">
+    <visual>
+      <origin xyz="0 0 ${0.008 * rs}"/>
+      <geometry><box size="${0.072 * rs} ${0.052 * rs} ${0.002 * rs}"/></geometry>
+      <material name="pcb_brown"/>
+    </visual>
+    <visual><origin xyz="${0.030 * rs} ${0.020 * rs} ${0.004 * rs}"/><geometry><cylinder radius="${0.002 * rs}" length="${0.008 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${0.030 * rs} ${-0.020 * rs} ${0.004 * rs}"/><geometry><cylinder radius="${0.002 * rs}" length="${0.008 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.030 * rs} ${0.020 * rs} ${0.004 * rs}"/><geometry><cylinder radius="${0.002 * rs}" length="${0.008 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.030 * rs} ${-0.020 * rs} ${0.004 * rs}"/><geometry><cylinder radius="${0.002 * rs}" length="${0.008 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual>
+      <origin xyz="0 ${0.021 * rs} ${0.014 * rs}"/>
+      <geometry><box size="${0.062 * rs} ${0.006 * rs} ${0.010 * rs}"/></geometry>
+      <material name="pin_header_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 ${-0.021 * rs} ${0.014 * rs}"/>
+      <geometry><box size="${0.062 * rs} ${0.006 * rs} ${0.010 * rs}"/></geometry>
+      <material name="pin_header_black"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 ${0.011 * rs}"/>
+      <geometry><box size="${0.025 * rs} ${0.025 * rs} ${0.004 * rs}"/></geometry>
+      <material name="pin_header_black"/>
+    </visual>
+    <inertial><mass value="0.5"/><inertia ixx="1e-03" ixy="0" ixz="0" iyy="1e-03" iyz="0" izz="1e-03"/></inertial>
+  </link>
+  <joint name="mini_pc_link_joint" type="fixed">
+    <parent link="base_link"/><child link="mini_pc_link"/>
+    <origin xyz="${-0.022 * rs} ${0.028 * rs} ${z_mid + pl_t/2}"/>
+  </joint>
+
+  <!-- ================= Driver Motor L298N (motor_driver_link) di plat tengah ================= -->
+  <link name="motor_driver_link">
+    <visual>
+      <origin xyz="0 0 ${0.006 * rs}"/>
+      <geometry><box size="${0.046 * rs} ${0.046 * rs} ${0.002 * rs}"/></geometry>
+      <material name="driver_pcb_black"/>
+    </visual>
+    <visual><origin xyz="${0.018 * rs} ${0.018 * rs} ${0.003 * rs}"/><geometry><cylinder radius="${0.0018 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${0.018 * rs} ${-0.018 * rs} ${0.003 * rs}"/><geometry><cylinder radius="${0.0018 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.018 * rs} ${0.018 * rs} ${0.003 * rs}"/><geometry><cylinder radius="${0.0018 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="${-0.018 * rs} ${-0.018 * rs} ${0.003 * rs}"/><geometry><cylinder radius="${0.0018 * rs}" length="${0.006 * rs}"/></geometry><material name="standoff_black"/></visual>
+    <visual>
+      <origin xyz="${-0.008 * rs} 0 ${0.021 * rs}"/>
+      <geometry><box size="${0.018 * rs} ${0.028 * rs} ${0.028 * rs}"/></geometry>
+      <material name="heatsink_black"/>
+    </visual>
+    <visual>
+      <origin xyz="${0.015 * rs} ${0.008 * rs} ${0.013 * rs}"/>
+      <geometry><box size="${0.011 * rs} ${0.020 * rs} ${0.012 * rs}"/></geometry>
+      <material name="terminal_blue"/>
+    </visual>
+    <visual>
+      <origin xyz="${0.015 * rs} ${-0.012 * rs} ${0.013 * rs}"/>
+      <geometry><box size="${0.011 * rs} ${0.014 * rs} ${0.012 * rs}"/></geometry>
+      <material name="terminal_blue"/>
+    </visual>
+    <visual>
+      <origin xyz="${-0.012 * rs} ${0.016 * rs} ${0.013 * rs}"/>
+      <geometry><cylinder radius="${0.0045 * rs}" length="${0.012 * rs}"/></geometry>
+      <material name="capacitor_silver"/>
+    </visual>
+    <inertial><mass value="0.2"/><inertia ixx="5e-04" ixy="0" ixz="0" iyy="5e-04" iyz="0" izz="5e-04"/></inertial>
+  </link>
+  <joint name="motor_driver_link_joint" type="fixed">
+    <parent link="base_link"/><child link="motor_driver_link"/>
+    <origin xyz="${0.038 * rs} ${-0.032 * rs} ${z_mid + pl_t/2}"/>
+  </joint>
+
+  <!-- ================= Modul Boks Merah Belakang & Indikator LED RGB ================= -->
+  <!-- Boks merah penuh membungkus ke-3 LED saat mati (q<=0); hanya LED aktif yang naik keluar ke atas -->
+  <link name="led_housing_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry><box size="0.14 0.32 0.17"/></geometry>
+      <material name="rear_box_red"/>
+    </visual>
+    <!-- 3 ring dudukan lampu LED di atas boks merah agar rapi -->
+    <visual><origin xyz="0 ${-0.018 * rs} 0.087"/><geometry><cylinder radius="0.038" length="0.012"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="0 0 0.087"/><geometry><cylinder radius="0.038" length="0.012"/></geometry><material name="standoff_black"/></visual>
+    <visual><origin xyz="0 ${0.018 * rs} 0.087"/><geometry><cylinder radius="0.038" length="0.012"/></geometry><material name="standoff_black"/></visual>
+    <inertial><mass value="0.15"/><inertia ixx="5e-04" ixy="0" ixz="0" iyy="5e-04" iyz="0" izz="5e-04"/></inertial>
+  </link>
+  <joint name="led_housing_joint" type="fixed">
+    <parent link="base_link"/><child link="led_housing_link"/>
+    <origin xyz="${-0.112 * rs} 0 ${0.056 * rs}"/>
+  </joint>
+
+  <!-- Slider Prismatic LED RGB (tersembunyi di dalam boks pada cmd_pos<=0, naik ke atas saat cmd_pos>0) -->
+  <xacro:macro name="led_bulb" params="color rgba topic y_offset">
+    <link name="led_${color}_link">
+      <visual>
+        <origin xyz="0 0 0"/>
+        <geometry><sphere radius="${0.0065 * rs}"/></geometry>
+        <material name="led_${color}_material"><color rgba="${rgba}"/></material>
+      </visual>
+      <inertial><mass value="0.25"/><inertia ixx="5e-04" ixy="0" ixz="0" iyy="5e-04" iyz="0" izz="5e-04"/></inertial>
+    </link>
+    <joint name="led_${color}_slider_joint" type="prismatic">
+      <parent link="base_link"/><child link="led_${color}_link"/>
+      <origin xyz="${-0.112 * rs} ${y_offset * rs} ${0.056 * rs}"/><axis xyz="0 0 1"/>
+      <limit lower="-0.05" upper="0.30" effort="50.0" velocity="3.0"/>
+      <dynamics damping="0.5" friction="0.0"/>
+    </joint>
+    <gazebo reference="led_${color}_link">
+      <visual>
+        <material>
+          <ambient>${rgba}</ambient>
+          <diffuse>${rgba}</diffuse>
+          <emissive>${rgba}</emissive>
+        </material>
+      </visual>
+    </gazebo>
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>led_${color}_slider_joint</joint_name>
+        <topic>${topic}</topic>
+        <p_gain>25.0</p_gain>
+        <i_gain>2.0</i_gain>
+        <d_gain>5.0</d_gain>
+        <cmd_max>50</cmd_max>
+        <cmd_min>-50</cmd_min>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:led_bulb color="blue" rgba="0.1 0.6 1.0 1" topic="/led/blue/cmd_pos" y_offset="-0.018"/>
+  <xacro:led_bulb color="green" rgba="0.05 1.0 0.1 1" topic="/led/green/cmd_pos" y_offset="0.000"/>
+  <xacro:led_bulb color="red" rgba="1.0 0.03 0.02 1" topic="/led/red/cmd_pos" y_offset="0.018"/>
+
+  <!-- ================= Plugin Gazebo Harmonic ================= -->
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint>
+      <right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${ws}</wheel_separation>
+      <wheel_radius>${wr}</wheel_radius>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/p1/internal/odom</odom_topic>
+      <tf_topic>/p1/internal/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>20</odom_publish_frequency>
+      <max_linear_velocity>2.0</max_linear_velocity>
+      <min_linear_velocity>-2.0</min_linear_velocity>
+      <max_angular_velocity>4.0</max_angular_velocity>
+      <min_angular_velocity>-4.0</min_angular_velocity>
+      <max_linear_acceleration>4.0</max_linear_acceleration>
+      <min_linear_acceleration>-6.0</min_linear_acceleration>
+      <max_angular_acceleration>8.0</max_angular_acceleration>
+      <min_angular_acceleration>-8.0</min_angular_acceleration>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher"/>
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>map</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_topic>/ground_truth/odom</odom_topic>
+      <dimensions>2</dimensions>
+      <odom_publish_frequency>20</odom_publish_frequency>
+    </plugin>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+  </gazebo>
+</robot>

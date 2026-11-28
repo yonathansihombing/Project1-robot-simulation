@@ -1,0 +1,19 @@
+# Build & ROS 2 workspace artifacts
+build/
+install/
+log/
+
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local backup & temporary files
+*.backup
+*.backup_*
+*.bak
+*.original
+*.tmp
+
+# Raw demo videos (hosted on Google Drive)
+*.mp4

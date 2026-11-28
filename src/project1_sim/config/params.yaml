@@ -1,0 +1,124 @@
+# Parameter seluruh node Project 1. Semua dapat diubah tanpa mengubah kode (atau override di launch/CLI).
+# field_scale juga bisa diubah lewat argumen launch:  field_scale:=0.30
+/**:
+  ros__parameters:
+    use_sim_time: true
+    field_file: ""          # "" = config/field.yaml bawaan paket; isi path file lain untuk lapangan/waypoint kustom
+    field_scale: 0.46       # meter per satuan gambar; lapangan 13.8 x 13.8 m
+
+encoder_odometry:
+  ros__parameters:
+    robot_scale: 5.0
+    wheel_radius: 0.225      # [m]  (5x ukuran asli, juga dipakai xacro & plugin DiffDrive lewat launch)
+    wheel_separation: 1.10   # [m]
+    ticks_per_rev: 1024      # resolusi encoder
+    joint_left: left_wheel_joint
+    joint_right: right_wheel_joint
+    odom_frame: odom
+    base_frame: base_link
+    publish_tf: true
+    min_update_dt: 0.02
+
+
+path_follower:
+  ros__parameters:
+    pose_source: ground_truth   # posisi robot dari ground-truth Gazebo, tanpa lidar
+    control_rate: 20.0
+    sensor_timeout: 0.6
+    allow_sensorless: true
+    pose_timeout: 0.5
+    start_enabled: false
+    max_v: 0.18
+    min_v: 0.035
+    max_w: 2.0
+    lookahead: 0.22
+    k_heading: 2.0
+    half_length: 0.10
+    half_width: 0.091
+    influence: 0.28
+    k_rep: 0.055
+    rep_max: 4.0
+    tangent_bias: 0.25
+    d_slow: 0.55
+    d_stop: 0.08
+    front_extra: 0.035
+    gap_slow_clearance: 0.16
+    cluster_gap: 0.08
+    finish_tolerance: 0.12
+    blocked_timeout: 10.0
+    max_accel: 0.8
+    max_decel: 2.5
+    max_alpha: 8.0
+    curve_gain: 1.2
+
+camera_detector:
+  ros__parameters:
+    detection_mode: image # deteksi warna dari kamera overhead Gazebo
+    field_of_view_deg: 70.0
+    field_max_range: 2.5
+    image_topic: /overhead_camera/image_raw
+    # HSV OpenCV (H 0-179). Sesuaikan bila pencahayaan/warna berubah.
+    blue_lower: [95, 110, 40]
+    blue_upper: [130, 255, 255]
+    green_lower: [40, 90, 40]
+    green_upper: [85, 255, 255]
+    min_area: 120.0          # luas minimum objek [piksel]
+    min_extent: 0.80
+    min_extent_wide: 0.55
+    wide_aspect: 1.5
+    min_solidity: 0.82
+    min_aspect: 1.50
+    max_circularity: 0.72
+    confirm_frames: 2        # frame berturut-turut sebelum deteksi dianggap valid
+    process_rate: 5.0
+    image_timeout: 1.5       # batas waktu tanpa citra -> image_ok=false [s]
+    publish_debug_image: true
+
+led_controller:
+  ros__parameters:
+    off_delay: 1.0           # toleransi: LED mati setelah biru hilang selama ini [s]
+    input_timeout: 1.0       # data deteksi lebih tua dari ini -> FAILSAFE (LED mati) [s]
+    lit_position: 0.15       # posisi LED naik di atas boks saat menyala [m]
+    off_position: -0.01      # LED tersembunyi penuh di dalam boks saat mati [m]
+    proximity_radius: 1.35   # jarak pusat robot ke permukaan kotak agar LED menyala [m] (mati saat menjauh)
+    rate: 20.0
+
+mission_manager:
+  ros__parameters:
+    ready_hold: 1.0
+    start_delay: 2.0
+    object_hold: 1.0
+    avoid_hold: 1.0
+    require_camera: true
+    require_obstacle: false
+    robot_half_width: 0.615
+    rate: 10.0
+
+rviz_markers:
+  ros__parameters: {}
+
+
+camera_gate_navigator:
+  ros__parameters:
+    camera_topic: /overhead_camera/image_raw
+    camera_process_hz: 5.0
+    camera_height: 12.22
+    camera_hfov: 1.05
+    control_rate: 20.0
+    pose_timeout: 0.5
+    gate_detection_timeout: 2.0
+    max_v: 0.80
+    gate_speed: 0.55
+    box_slow_speed: 0.35
+    max_w: 1.8
+    lookahead: 0.85
+    k_w: 2.2
+    gate_approach: 0.35
+    goal_tolerance: 0.35
+    grid_resolution: 0.14
+    robot_radius: 0.68
+    box_clearance: 0.08
+    inspect_surface_distance: 0.45
+    slow_surface_distance: 0.90
+    inspect_hold_time: 2.0
+    start_enabled: false
