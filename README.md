@@ -17,6 +17,21 @@
 
 ---
 
+## Panduan Isi Folder & Berkas *(Baca Sebelum Membuka Folder)*
+
+Agar pembaca dapat langsung memahami fungsi setiap bagian tanpa harus membuka folder satu per satu, berikut ringkasan isi *repository* ini:
+
+| Folder / Berkas | Kegunaan & Isi Utama |
+| :--- | :--- |
+| **[`src/`](src/)** | **Kode Inti ROS 2 Jazzy**: berisi paket deskripsi 3D robot [`project1_description`](src/project1_description/) (`urdf/p1_robot.urdf.xacro`) dan paket utama simulasi [`project1_sim`](src/project1_sim/) (node navigasi A*, deteksi kamera *overhead*, kontrol LED RGB, penanda RViz2, *world* Gazebo, konfigurasi `params.yaml` / `field.yaml` / `bridge.yaml`, dan *unit test*). |
+| **[`docs/`](docs/)** | **Pusat Dokumentasi, Gambar Demo, & Riwayat Perbaikan**: mencakup subfolder [`images/`](docs/images/) (tangkapan layar Gazebo, RViz2, LED RGB, diagram arsitektur, grafik lintasan), [`changelog/`](docs/changelog/) (arsip lengkap **17 berkas `.md`** catatan perbaikan bertahap agar direktori utama tetap bersih), [`reference/`](docs/reference/) (gambar referensi lintasan awal), serta plot validasi `offline_validation*.png`. |
+| **[`scripts/`](scripts/)** | **Skrip Siap Pakai (Ubuntu/ROS 2)**: kumpulan utilitas untuk instalasi dependensi (`install_dependencies.sh`), kompilasi *workspace* (`build.sh`), menjalankan simulasi lengkap (`run_simulation.sh`), mengecek topik/node aktif (`check_system.sh`), dan validasi *offline* (`offline_validation.py`). |
+| **[`tools/`](tools/)** | **Alat Bantu Peta Arena**: skrip [`digitize_field.py`](tools/digitize_field.py) untuk mengubah gambar lintasan referensi menjadi koordinat terstruktur pada `config/field.yaml`. |
+| **[`DEPENDENCIES.md`](DEPENDENCIES.md)** | Daftar versi OS (`Ubuntu 24.04`), `ROS 2 Jazzy`, `Gazebo Harmonic`, paket `apt`, dan pustaka Python yang diperlukan. |
+| **[`Laporan_..._RET502.pdf`](Laporan_Project1_Arsitektur_Sistem_Robot_Cerdas_RET502.pdf)** / **[`.docx`](Laporan_Project1_Arsitektur_Sistem_Robot_Cerdas_RET502.docx)** | Dokumen **Laporan Resmi Project 1** format kertas HVS A4 (PDF siap baca & DOCX siap sunting). |
+
+---
+
 ## Gambaran Umum Proyek
 
 Proyek ini membangun simulasi lengkap robot beroda *differential drive* otonom menggunakan **ROS 2 Jazzy Jalisco**, **Gazebo Harmonic**, dan **RViz2** pada sistem operasi **Ubuntu 24.04 LTS**. Robot ditempatkan pada arena lintasan berskala **`13,8 × 13,8 meter`** (`field_scale = 0,46`) dan bertugas menjalankan misi otonom penuh dari titik awal hingga terparkir stabil (*docking*) di area akhir:
@@ -112,19 +127,24 @@ Project1-robot-simulation/
 ├── DEPENDENCIES.md                                           # Rincian paket Ubuntu 24.04 & ROS 2 Jazzy
 ├── Laporan_Project1_Arsitektur_Sistem_Robot_Cerdas_RET502.pdf # Laporan resmi Project 1 (PDF)
 ├── Laporan_Project1_Arsitektur_Sistem_Robot_Cerdas_RET502.docx# Laporan resmi Project 1 (DOCX A4)
-├── docs/
-│   ├── images/                                               # Aset diagram arsitektur & screenshot demo
+├── docs/                                                     # Dokumentasi visual, referensi, & arsip changelog
+│   ├── README.md                                             # Penjelasan isi folder docs/
+│   ├── images/                                               # Diagram arsitektur, screenshot Gazebo/RViz2, & bukti LED RGB
+│   ├── changelog/                                            # 17 berkas riwayat perbaikan bertahap + indeks README.md
 │   └── reference/                                            # Gambar referensi lintasan arena
-├── scripts/
+├── scripts/                                                  # Skrip instalasi, build, eksekusi, & uji cepat
+│   ├── README.md                                             # Penjelasan cara pakai setiap skrip
 │   ├── install_dependencies.sh                               # Instalasi paket apt ROS 2 & Gazebo Harmonic
 │   ├── build.sh                                              # Build workspace via colcon
 │   ├── run_simulation.sh                                     # Peluncur cepat simulasi penuh
 │   ├── check_system.sh                                       # Cek cepat node, topik, dan TF aktif
 │   ├── offline_validation.py                                 # Validasi trajektori tertutup 2D
 │   └── test_detection_static.py                              # Uji deteksi warna OpenCV pada citra statis
-├── tools/
+├── tools/                                                    # Alat digitalisasi peta arena
+│   ├── README.md                                             # Penjelasan utilitas digitize_field.py
 │   └── digitize_field.py                                     # Pembangkit koordinat field.yaml dari gambar
-└── src/
+└── src/                                                      # Kode sumber paket ROS 2 Jazzy
+    ├── README.md                                             # Ringkasan paket project1_description & project1_sim
     ├── project1_description/
     │   └── urdf/p1_robot.urdf.xacro                          # Model 3D robot + IMU + LED RGB + DiffDrive
     └── project1_sim/
